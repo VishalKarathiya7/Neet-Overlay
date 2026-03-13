@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NEET Bio — OBS Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;700;900&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0a0a14;
+    --card:     #12122a;
+    --card2:    #1a1a35;
+    --accent:   #ff3b5c;
+    --gold:     #ffcc00;
+    --teal:     #00e5a0;
+    --blue:     #4fc3f7;
+    --text:     #f0f0ff;
+    --muted:    rgba(240,240,255,0.5);
+    --hindi:    'Noto Sans Devanagari', sans-serif;
+    --display:  'Oswald', sans-serif;
+    --body:     'Baloo 2', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  /* ── ANIMATED BACKGROUND ── */
+  #bg-canvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  #app {
+    position: relative; z-index: 1;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    display: flex; align-items: center;
+    padding: 10px 20px;
+    background: rgba(10,10,20,0.85);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+    gap: 12px; flex-shrink: 0;
+  }
+  .tb-logo {
+    background: var(--accent);
+    color: #fff; font-family: var(--display);
+    font-size: 13px; letter-spacing: 1px;
+    padding: 4px 12px; border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .tb-title {
+    flex: 1;
+    font-size: 14px; font-weight: 800;
+    color: var(--gold);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tb-live {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: livePulse 1.2s infinite;
+  }
+  @keyframes livePulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  /* ── SCENE CONTAINER ── */
+  #scene-wrap {
+    flex: 1; overflow: hidden;
+    position: relative;
+  }
+
+  .scene {
+    position: absolute; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px 24px;
+    animation: sceneIn 0.45s cubic-bezier(.22,1,.36,1) both;
+  }
+  .scene.active { display: flex; }
+  @keyframes sceneIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ── TYPOGRAPHY ── */
+  .scene-badge {
+    font-size: 11px; font-weight: 800; letter-spacing: 2.5px;
+    padding: 5px 16px; border-radius: 20px;
+    text-transform: uppercase; margin-bottom: 16px;
+    animation: popIn .4s cubic-bezier(.34,1.56,.64,1) both;
+    flex-shrink: 0;
+  }
+  .badge-red   { background: var(--accent); color: #fff; }
+  .badge-gold  { background: var(--gold);   color: #1a1000; }
+  .badge-teal  { background: var(--teal);   color: #003322; }
+  .badge-blue  { background: var(--blue);   color: #003344; }
+
+  .scene-heading {
+    font-family: var(--display);
+    font-size: clamp(22px, 4.5vw, 38px);
+    color: #fff; text-align: center;
+    line-height: 1.15; margin-bottom: 10px;
+    animation: slideUp .5s ease both;
+    flex-shrink: 0;
+  }
+  .scene-heading .hi {
+    display: block;
+    font-family: var(--hindi);
+    font-size: clamp(17px, 3.5vw, 28px);
+    color: var(--gold); font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  /* ── MCQ BOX ── */
+  .mcq-box {
+    width: 100%; max-width: 700px;
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 18px 22px;
+    animation: slideUp .5s .15s both;
+    flex-shrink: 0;
+  }
+  .mcq-q {
+    font-size: clamp(14px,2.5vw,18px);
+    color: #fff; font-weight: 700;
+    text-align: center; margin-bottom: 14px;
+    line-height: 1.4;
+  }
+  .mcq-opt {
+    font-size: clamp(13px,2.2vw,16px);
+    color: var(--text); padding: 9px 0;
+    border-bottom: .5px solid rgba(255,255,255,0.08);
+    transition: color .3s;
+  }
+  .mcq-opt:last-child { border-bottom: none; }
+  .mcq-opt.wrong   { color: var(--accent); font-weight: 700; }
+  .mcq-opt.correct { color: var(--teal);   font-weight: 700; font-size: clamp(14px,2.5vw,17px); }
+  .mcq-opt.dim     { color: rgba(255,255,255,0.3); }
+
+  /* ── DOTS ── */
+  .suspense {
+    display: flex; gap: 10px; margin-top: 18px;
+    animation: fadeIn .5s .8s both;
+  }
+  .sdot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    animation: pulse 1s infinite;
+  }
+  .sdot:nth-child(2) { animation-delay:.2s; }
+  .sdot:nth-child(3) { animation-delay:.4s; }
+
+  /* ── STAMP ── */
+  .stamp-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    margin: 10px 0 14px;
+    animation: stampIn .35s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  .stamp-text {
+    font-family: var(--display);
+    font-size: clamp(52px, 9vw, 80px);
+    color: var(--accent);
+    border: 5px solid var(--accent);
+    border-radius: 8px; padding: 2px 20px;
+    transform: rotate(-12deg);
+    line-height: 1.05;
+  }
+  .stamp-sub {
+    font-size: clamp(13px,2.2vw,16px);
+    color: rgba(255,100,100,0.9);
+    text-align: center; margin-top: 12px;
+    animation: fadeIn .4s .3s both;
+  }
+
+  /* ── VS GRID ── */
+  .vs-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; width: 100%; max-width: 700px;
+    margin: 14px 0; animation: slideUp .5s .1s both;
+    flex-shrink: 0;
+  }
+  .vs-card {
+    border-radius: 14px; padding: 14px 13px; text-align: center;
+  }
+  .vs-card.bad  { background: rgba(255,59,92,0.12);  border: 1.5px solid var(--accent); }
+  .vs-card.good { background: rgba(0,229,160,0.1);   border: 1.5px solid var(--teal); }
+  .vs-label { font-size: 10px; font-weight: 800; letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; }
+  .bad  .vs-label { color: var(--accent); }
+  .good .vs-label { color: var(--teal); }
+  .vs-num { font-family: var(--display); font-size: clamp(28px,5vw,44px); margin-bottom: 4px; }
+  .bad  .vs-num { color: rgba(255,100,100,0.85); }
+  .good .vs-num { color: var(--teal); }
+  .vs-desc { font-size: clamp(11px,1.8vw,13px); color: rgba(255,255,255,0.6); line-height: 1.4; }
+
+  /* ── CANVAS ANIMATION AREA ── */
+  .anim-wrap {
+    width: 100%; max-width: 700px;
+    border-radius: 14px; overflow: hidden;
+    background: #0e0e1c;
+    border: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0;
+    animation: fadeIn .5s .2s both;
+  }
+
+  /* ── FACT / MEMORY BOXES ── */
+  .fact-box {
+    background: rgba(0,229,160,0.08);
+    border: 1.5px solid rgba(0,229,160,0.3);
+    border-radius: 14px; padding: 16px 18px;
+    width: 100%; max-width: 700px;
+    animation: slideUp .5s .3s both;
+    flex-shrink: 0;
+  }
+  .fact-label { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: var(--teal); text-transform: uppercase; margin-bottom: 8px; }
+  .fact-hindi {
+    font-family: var(--hindi);
+    font-size: clamp(14px,2.5vw,18px);
+    color: #fff; font-weight: 700; line-height: 1.55; margin-bottom: 5px;
+  }
+  .fact-eng {
+    font-size: clamp(12px,2vw,14px);
+    color: rgba(255,255,255,0.6); font-style: italic; line-height: 1.5;
+  }
+
+  .mem-box {
+    background: rgba(255,204,0,0.07);
+    border: 1.5px solid rgba(255,204,0,0.28);
+    border-radius: 14px; padding: 14px 18px;
+    width: 100%; max-width: 700px;
+    margin-top: 10px;
+    animation: slideUp .5s .5s both;
+    flex-shrink: 0;
+  }
+  .mem-label { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: var(--gold); margin-bottom: 8px; text-transform: uppercase; }
+  .mem-chain {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; flex-wrap: wrap; margin-bottom: 6px;
+  }
+  .mem-pill {
+    background: rgba(255,204,0,0.13);
+    border: 1px solid rgba(255,204,0,0.35);
+    border-radius: 20px; padding: 5px 14px;
+    font-size: clamp(12px,2vw,15px); font-weight: 800; color: var(--gold);
+  }
+  .mem-arr { color: var(--gold); font-size: 16px; }
+  .mem-eng { font-size: clamp(11px,1.8vw,13px); color: rgba(255,255,255,0.5); font-style: italic; text-align: center; }
+
+  .trap-box {
+    background: rgba(255,59,92,0.08);
+    border: 1px solid rgba(255,59,92,0.28);
+    border-radius: 12px; padding: 12px 16px;
+    width: 100%; max-width: 700px;
+    margin-top: 10px;
+    animation: slideUp .5s .7s both;
+    flex-shrink: 0;
+  }
+  .trap-label { font-size: 10px; font-weight: 800; letter-spacing: 2px; color: var(--accent); margin-bottom: 5px; }
+  .trap-text { font-size: clamp(12px,2.2vw,15px); color: #fff; font-weight: 700; }
+
+  /* ── CTA SCENE ── */
+  .cta-scene { text-align: center; }
+  .cta-icon { font-size: 48px; display: block; margin-bottom: 14px; animation: bounce .7s infinite alternate; }
+  .cta-main {
+    font-family: var(--display);
+    font-size: clamp(26px,5vw,42px);
+    color: #fff; line-height: 1.2; margin-bottom: 8px;
+    animation: popIn .4s both;
+  }
+  .cta-main span { color: var(--gold); }
+  .cta-hindi {
+    font-family: var(--hindi);
+    font-size: clamp(15px,2.8vw,22px);
+    color: var(--gold); font-weight: 700;
+    margin-bottom: 10px;
+    animation: fadeIn .4s .1s both;
+  }
+  .cta-sub { font-size: clamp(13px,2vw,16px); color: rgba(255,255,255,0.6); margin-bottom: 24px; animation: fadeIn .4s .2s both; }
+  .cta-btn {
+    background: var(--accent); color: #fff; border: none;
+    font-family: var(--display); font-size: clamp(15px,2.5vw,20px);
+    letter-spacing: 1px; padding: 13px 36px; border-radius: 30px;
+    cursor: pointer; animation: popIn .5s .3s both;
+    transition: transform .1s, background .15s;
+  }
+  .cta-btn:hover { transform: scale(1.05); background: #e0254a; }
+  .cta-share { margin-top: 16px; font-size: clamp(11px,1.8vw,13px); color: rgba(255,255,255,0.3); animation: fadeIn .4s .5s both; }
+
+  /* ── BOTTOM NAV ── */
+  #bottomnav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 20px 14px;
+    background: rgba(10,10,20,0.9);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    flex-shrink: 0; gap: 12px;
+  }
+  .nav-pills { display: flex; gap: 6px; }
+  .nav-pill {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255,255,255,0.2);
+    transition: all .3s; cursor: pointer;
+  }
+  .nav-pill.active { background: var(--gold); width: 24px; border-radius: 4px; }
+  .nav-btns { display: flex; gap: 8px; }
+  .nav-btn {
+    background: rgba(255,255,255,0.1); color: #fff;
+    border: none; font-family: var(--body);
+    font-size: 13px; font-weight: 700;
+    padding: 8px 20px; border-radius: 20px;
+    cursor: pointer; transition: background .15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.2); }
+  .nav-btn.primary { background: var(--accent); }
+  .nav-btn.primary:hover { background: #e0254a; }
+  .nav-btn:disabled { opacity: .3; pointer-events: none; }
+
+  /* ── TOPIC SELECTOR ── */
+  #topic-bar {
+    display: flex; gap: 8px; padding: 8px 20px;
+    overflow-x: auto; background: rgba(10,10,20,0.7);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    flex-shrink: 0; scrollbar-width: none;
+  }
+  #topic-bar::-webkit-scrollbar { display: none; }
+  .topic-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.6);
+    font-size: 11px; font-weight: 700; letter-spacing: 1px;
+    padding: 5px 14px; border-radius: 20px;
+    cursor: pointer; white-space: nowrap;
+    transition: all .2s; flex-shrink: 0;
+  }
+  .topic-btn.active, .topic-btn:hover {
+    background: var(--accent); color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-track {
+    height: 3px; background: rgba(255,255,255,0.06); flex-shrink: 0;
+  }
+  #progress-fill {
+    height: 100%; background: var(--accent);
+    transition: width .3s ease;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes popIn    { from{opacity:0;transform:scale(.6);}  to{opacity:1;transform:scale(1);} }
+  @keyframes slideUp  { from{opacity:0;transform:translateY(20px);} to{opacity:1;transform:translateY(0);} }
+  @keyframes fadeIn   { from{opacity:0;} to{opacity:1;} }
+  @keyframes stampIn  { from{opacity:0;transform:rotate(-12deg) scale(2.2);} to{opacity:1;transform:rotate(-12deg) scale(1);} }
+  @keyframes pulse    { 0%,100%{transform:scale(1);opacity:.2;} 50%{transform:scale(1.5);opacity:1;} }
+  @keyframes bounce   { from{transform:translateY(0);} to{transform:translateY(-10px);} }
+  @keyframes float    { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-12px);} }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div class="tb-logo">NEET BIO</div>
+    <div class="tb-title" id="topbar-title">Mitochondria Traps — Class 11 Ch.8</div>
+    <div class="tb-live"><div class="live-dot"></div>LIVE</div>
+  </div>
+
+  <!-- TOPIC SELECTOR -->
+  <div id="topic-bar">
+    <button class="topic-btn active" onclick="loadTopic(0)">Binary Fission</button>
+    <button class="topic-btn" onclick="loadTopic(1)">70S Ribosome</button>
+    <button class="topic-btn" onclick="loadTopic(2)">Cristae & ATP</button>
+    <button class="topic-btn" onclick="loadTopic(3)">Semi-Autonomy</button>
+    <button class="topic-btn" onclick="loadTopic(4)">Rapid Revision</button>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="progress-track"><div id="progress-fill" style="width:20%"></div></div>
+
+  <!-- SCENE WRAP -->
+  <div id="scene-wrap">
+
+    <!-- ══ TOPIC 0: BINARY FISSION ══ -->
+    <!-- S0-P1: Hook -->
+    <div class="scene active" id="s0p1" data-topic="0">
+      <div class="scene-badge badge-red">NEET TRAP #1</div>
+      <div class="scene-heading"><span class="hi">रुको! यह सवाल solve करो</span>Mitochondria divides by?</div>
+      <div class="mcq-box">
+        <div class="mcq-q">Mitochondria undergoes cell division by which process?</div>
+        <div class="mcq-opt">A. Mitosis</div>
+        <div class="mcq-opt">B. Meiosis</div>
+        <div class="mcq-opt">C. Binary Fission</div>
+        <div class="mcq-opt">D. Budding</div>
+      </div>
+      <div class="suspense"><div class="sdot"></div><div class="sdot"></div><div class="sdot"></div></div>
+    </div>
+    <!-- S0-P2: Trap -->
+    <div class="scene" id="s0p2" data-topic="0">
+      <div style="color:var(--gold);font-size:13px;font-weight:800;letter-spacing:2px;margin-bottom:14px;animation:fadeIn .4s both;">99% STUDENTS CHOSE A OR B...</div>
+      <div class="stamp-wrap"><div class="stamp-text">WRONG!</div></div>
+      <div class="stamp-sub">Mitosis / Meiosis = NEET TRAP ❌<br><span style="color:rgba(255,255,255,0.4);font-size:12px;">यह सबसे common गलती है — हर साल!</span></div>
+      <div class="mcq-box" style="margin-top:16px;animation:slideUp .5s .2s both;">
+        <div class="mcq-opt wrong">A. Mitosis — WRONG ❌</div>
+        <div class="mcq-opt wrong">B. Meiosis — WRONG ❌</div>
+        <div class="mcq-opt correct">C. Binary Fission — CORRECT ✓</div>
+        <div class="mcq-opt wrong">D. Budding — WRONG ❌</div>
+      </div>
+    </div>
+    <!-- S0-P3: Animation -->
+    <div class="scene" id="s0p3" data-topic="0">
+      <div class="scene-badge badge-teal">Binary Fission — Live देखो</div>
+      <div class="anim-wrap">
+        <canvas id="mitoCanvas" width="700" height="220" style="width:100%;display:block;"></canvas>
+      </div>
+      <div class="vs-grid">
+        <div class="vs-card bad">
+          <div class="vs-label">MITOSIS ❌</div>
+          <div style="font-size:clamp(12px,2vw,14px);color:rgba(255,100,100,0.8);margin-bottom:4px;font-weight:700;">Eukaryotic Nucleus</div>
+          <div class="vs-desc">Spindle fibres + Chromosomes + Complex stages</div>
+        </div>
+        <div class="vs-card good">
+          <div class="vs-label">BINARY FISSION ✓</div>
+          <div style="font-size:clamp(12px,2vw,14px);color:var(--teal);margin-bottom:4px;font-weight:700;">Mitochondria</div>
+          <div class="vs-desc">Elongate → Pinch → 2 daughter organelles</div>
+        </div>
+      </div>
+    </div>
+    <!-- S0-P4: Key Fact -->
+    <div class="scene" id="s0p4" data-topic="0">
+      <div class="scene-badge badge-gold">Logic — क्यों Binary Fission?</div>
+      <div class="fact-box">
+        <div class="fact-label">THE LOGIC — ENDOSYMBIOTIC THEORY</div>
+        <div class="fact-hindi">Mitochondria originally एक bacterium था जो ancient cell में enter हो गया। इसलिए यह आज भी bacteria की तरह Binary Fission से divide करता है!</div>
+        <div class="fact-eng">Mitochondria was once a free-living bacterium. It entered a eukaryote and stayed — still divides like its bacterial ancestor!</div>
+      </div>
+      <div class="mem-box">
+        <div class="mem-label">Trick to Remember</div>
+        <div class="mem-chain">
+          <span class="mem-pill">Mito</span><span class="mem-arr">→</span>
+          <span class="mem-pill">Micro</span><span class="mem-arr">→</span>
+          <span class="mem-pill">Bacteria</span><span class="mem-arr">→</span>
+          <span class="mem-pill">Binary Fission</span>
+        </div>
+        <div class="mem-eng">All bacteria divide by Binary Fission — so does Mitochondria!</div>
+      </div>
+      <div class="trap-box">
+        <div class="trap-label">NEVER FORGET</div>
+        <div class="trap-text">NOT mitosis · NOT meiosis · ALWAYS Binary Fission</div>
+      </div>
+    </div>
+    <!-- S0-P5: CTA -->
+    <div class="scene" id="s0p5" data-topic="0">
+      <div class="cta-scene">
+        <span class="cta-icon">🔬</span>
+        <div class="cta-hindi">और NEET Traps जानने हैं?</div>
+        <div class="cta-main">Next: <span>70S Ribosome</span> Trap</div>
+        <div class="cta-sub">NCERT Ch.8 · Class 11 · Mitochondria Series</div>
+        <button class="cta-btn" onclick="loadTopic(1)">Go to 70S Trap →</button>
+        <div class="cta-share">Comment "Binary Fission ✓" to test yourself!</div>
+      </div>
+    </div>
+
+    <!-- ══ TOPIC 1: 70S RIBOSOME ══ -->
+    <div class="scene" id="s1p1" data-topic="1">
+      <div class="scene-badge badge-red">NEET TRAP #2</div>
+      <div class="scene-heading"><span class="hi">सोचो — गलत मत करना!</span>Mitochondria ribosomes — 80S or 70S?</div>
+      <div class="mcq-box">
+        <div class="mcq-q">Mitochondria is inside a Eukaryotic cell.<br>So its ribosomes must be:</div>
+        <div class="mcq-opt">A. 80S — same as cytoplasm</div>
+        <div class="mcq-opt">B. 70S — prokaryotic type</div>
+        <div class="mcq-opt">C. 60S only</div>
+        <div class="mcq-opt">D. No ribosomes present</div>
+      </div>
+      <div class="suspense"><div class="sdot"></div><div class="sdot"></div><div class="sdot"></div></div>
+    </div>
+    <div class="scene" id="s1p2" data-topic="1">
+      <div style="color:var(--gold);font-size:13px;font-weight:800;letter-spacing:2px;margin-bottom:14px;animation:fadeIn .4s both;">MOST STUDENTS CHOOSE 80S... TRAP!</div>
+      <div class="stamp-wrap"><div class="stamp-text">TRAP!</div></div>
+      <div class="stamp-sub">80S = WRONG ❌ — Eukaryote cell ≠ Eukaryotic mito ribosomes!<br><span style="color:rgba(255,255,255,0.4);font-size:12px;">यह logic वाला trap है — बहुत लोग फंसते हैं</span></div>
+      <div class="mcq-box" style="margin-top:16px;animation:slideUp .5s .2s both;">
+        <div class="mcq-opt dim">A. 80S — WRONG ❌ (cytoplasm का है, mito का नहीं!)</div>
+        <div class="mcq-opt correct">B. 70S — CORRECT ✓ Prokaryotic type!</div>
+        <div class="mcq-opt dim">C. 60S — WRONG ❌</div>
+        <div class="mcq-opt dim">D. No ribosomes — WRONG ❌</div>
+      </div>
+    </div>
+    <div class="scene" id="s1p3" data-topic="1">
+      <div class="scene-badge badge-teal">80S vs 70S — फर्क देखो</div>
+      <div class="anim-wrap">
+        <canvas id="riboCanvas" width="700" height="210" style="width:100%;display:block;"></canvas>
+      </div>
+      <div class="vs-grid">
+        <div class="vs-card bad">
+          <div class="vs-label">CYTOPLASM ❌</div>
+          <div class="vs-num">80S</div>
+          <div class="vs-desc">Large. Eukaryotic type. Found in cell cytoplasm.</div>
+        </div>
+        <div class="vs-card good">
+          <div class="vs-label">MITOCHONDRIA ✓</div>
+          <div class="vs-num">70S</div>
+          <div class="vs-desc">Small. Prokaryotic type. In mito matrix!</div>
+        </div>
+      </div>
+    </div>
+    <div class="scene" id="s1p4" data-topic="1">
+      <div class="scene-badge badge-gold">Logic — क्यों 70S?</div>
+      <div class="fact-box">
+        <div class="fact-label">ENDOSYMBIOTIC THEORY</div>
+        <div class="fact-hindi">Mitochondria originally bacteria था — cell में enter हो गया। Bacteria के 70S ribosomes आज भी मौजूद हैं इसीलिए यह Semi-Autonomous है!</div>
+        <div class="fact-eng">Mitochondria descended from a bacterium. Bacteria have 70S ribosomes — and so does mitochondria, even though it now lives inside a eukaryote!</div>
+      </div>
+      <div class="mem-box">
+        <div class="mem-label">Trick to Remember</div>
+        <div class="mem-chain">
+          <span class="mem-pill">70S</span><span class="mem-arr">=</span>
+          <span class="mem-pill">Mito</span><span class="mem-arr">=</span>
+          <span class="mem-pill">Micro</span><span class="mem-arr">=</span>
+          <span class="mem-pill">Bacteria</span>
+        </div>
+        <div class="mem-eng">70 is smaller = Micro-organism = Bacteria = Mitochondria</div>
+      </div>
+      <div class="trap-box">
+        <div class="trap-label">EXAM ALERT</div>
+        <div class="trap-text">Cell का cytoplasm = 80S · Mitochondria matrix = 70S · दोनों same नहीं!</div>
+      </div>
+    </div>
+    <div class="scene" id="s1p5" data-topic="1">
+      <div class="cta-scene">
+        <span class="cta-icon">🧬</span>
+        <div class="cta-hindi">70S याद रहा? Save करो!</div>
+        <div class="cta-main">Next: <span>Cristae</span> & ATP Trap</div>
+        <div class="cta-sub">Comment "70S ✓" below to test yourself!</div>
+        <button class="cta-btn" onclick="loadTopic(2)">Cristae Trap →</button>
+        <div class="cta-share">Share in your NEET study group!</div>
+      </div>
+    </div>
+
+    <!-- ══ TOPIC 2: CRISTAE ══ -->
+    <div class="scene" id="s2p1" data-topic="2">
+      <div class="scene-badge badge-blue">NEET TRAP #3</div>
+      <div class="scene-heading"><span class="hi">Muscle cells में इतनी energy क्यों?</span>The Cristae–ATP Connection</div>
+      <div class="mcq-box">
+        <div class="mcq-q">Which statement is CORRECT about Cristae?</div>
+        <div class="mcq-opt">A. Cristae are folds of outer membrane</div>
+        <div class="mcq-opt">B. More cristae = less ATP production</div>
+        <div class="mcq-opt">C. Cristae increase inner membrane surface area</div>
+        <div class="mcq-opt">D. Cristae are found in the matrix</div>
+      </div>
+      <div class="suspense"><div class="sdot"></div><div class="sdot"></div><div class="sdot"></div></div>
+    </div>
+    <div class="scene" id="s2p2" data-topic="2">
+      <div class="scene-badge badge-teal">CORRECT ANSWER</div>
+      <div class="mcq-box" style="margin-bottom:14px;animation:popIn .4s both;">
+        <div class="mcq-opt dim">A. Outer membrane — WRONG ❌ (INNER membrane!)</div>
+        <div class="mcq-opt dim">B. Less ATP — WRONG ❌ (MORE cristae = MORE ATP!)</div>
+        <div class="mcq-opt correct">C. ↑ Surface area — CORRECT ✓</div>
+        <div class="mcq-opt dim">D. Found in matrix — WRONG ❌</div>
+      </div>
+      <div class="fact-box">
+        <div class="fact-label">THE LOGIC CHAIN</div>
+        <div class="fact-hindi">↑ Cristae → ↑ Inner membrane surface area → ↑ F₁ particles → ↑ ATP production!</div>
+        <div class="fact-eng">Muscle & liver cells have densely packed cristae because they need maximum ATP energy!</div>
+      </div>
+      <div class="mem-box" style="margin-top:10px;animation:slideUp .4s .4s both;">
+        <div class="mem-label">Remember</div>
+        <div class="mem-chain">
+          <span class="mem-pill">↑ Cristae</span><span class="mem-arr">→</span>
+          <span class="mem-pill">↑ F₁ ATPase</span><span class="mem-arr">→</span>
+          <span class="mem-pill">↑ ATP</span>
+        </div>
+        <div class="mem-eng">Cristae = folds of INNER membrane (not outer!)</div>
+      </div>
+    </div>
+    <div class="scene" id="s2p3" data-topic="2">
+      <div class="cta-scene">
+        <span class="cta-icon">⚡</span>
+        <div class="cta-hindi">Cristae = ATP Factory!</div>
+        <div class="cta-main">Next: <span>Semi-Autonomy</span></div>
+        <div class="cta-sub">NCERT Fig 8.7 — Longitudinal section</div>
+        <button class="cta-btn" onclick="loadTopic(3)">Semi-Autonomy →</button>
+        <div class="cta-share">Comment "Cristae ✓" to confirm you got it!</div>
+      </div>
+    </div>
+
+    <!-- ══ TOPIC 3: SEMI-AUTONOMY ══ -->
+    <div class="scene" id="s3p1" data-topic="3">
+      <div class="scene-badge badge-blue">THEORY QUESTION</div>
+      <div class="scene-heading"><span class="hi">Mitochondria "Semi-Autonomous" क्यों?</span>3 Points — Full Marks</div>
+      <div class="vs-grid" style="margin-top:0;">
+        <div class="vs-card good" style="text-align:left;padding:16px;">
+          <div class="vs-label" style="color:var(--teal);">POINT 1</div>
+          <div style="font-size:clamp(13px,2.2vw,16px);font-weight:700;color:#fff;margin-bottom:4px;">Circular DNA</div>
+          <div class="vs-desc">Own DNA like bacteria. No nuclear DNA needed!</div>
+        </div>
+        <div class="vs-card good" style="text-align:left;padding:16px;">
+          <div class="vs-label" style="color:var(--teal);">POINT 2</div>
+          <div style="font-size:clamp(13px,2.2vw,16px);font-weight:700;color:#fff;margin-bottom:4px;">70S Ribosomes</div>
+          <div class="vs-desc">Own protein synthesis machinery!</div>
+        </div>
+      </div>
+      <div class="vs-grid" style="grid-template-columns:1fr;">
+        <div class="vs-card good" style="text-align:left;padding:16px;">
+          <div class="vs-label" style="color:var(--teal);">POINT 3</div>
+          <div style="font-size:clamp(13px,2.2vw,16px);font-weight:700;color:#fff;margin-bottom:4px;">Binary Fission Division</div>
+          <div class="vs-desc">Can divide on its own — no cell cycle needed!</div>
+        </div>
+      </div>
+      <div class="trap-box" style="margin-top:6px;">
+        <div class="trap-label">WHY "SEMI" NOT FULLY AUTONOMOUS?</div>
+        <div class="trap-text">Still needs some nuclear-encoded proteins — इसलिए SEMI है, fully नहीं!</div>
+      </div>
+    </div>
+    <div class="scene" id="s3p2" data-topic="3">
+      <div class="cta-scene">
+        <span class="cta-icon">🔬</span>
+        <div class="cta-hindi">3 Points याद हो गए?</div>
+        <div class="cta-main">Last: <span>Rapid Revision</span></div>
+        <div class="cta-sub">Comment "Semi-Autonomous ✓" below!</div>
+        <button class="cta-btn" onclick="loadTopic(4)">Final Revision →</button>
+        <div class="cta-share">Share with your NEET group!</div>
+      </div>
+    </div>
+
+    <!-- ══ TOPIC 4: RAPID REVISION ══ -->
+    <div class="scene" id="s4p1" data-topic="4">
+      <div class="scene-badge badge-red">EXAM EVE REVISION</div>
+      <div class="scene-heading"><span class="hi">NEET से पहले — 5 Points याद करो!</span>Mitochondria — 60 Seconds</div>
+      <div style="width:100%;max-width:700px;display:flex;flex-direction:column;gap:8px;animation:slideUp .5s both;">
+        <div class="fact-box" style="padding:12px 16px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:var(--accent);color:#fff;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</span>
+            <div><div style="font-size:clamp(12px,2vw,14px);font-weight:700;color:#fff;">Cristae = Folds of inner membrane → ↑ surface area → ↑ ATP</div></div>
+          </div>
+        </div>
+        <div class="fact-box" style="padding:12px 16px;animation-delay:.1s;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:var(--teal);color:#003322;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</span>
+            <div><div style="font-size:clamp(12px,2vw,14px);font-weight:700;color:#fff;">Matrix = Circular DNA + 70S Ribosomes + Enzymes + RNA</div></div>
+          </div>
+        </div>
+        <div class="fact-box" style="padding:12px 16px;animation-delay:.2s;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:var(--blue);color:#003344;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">3</span>
+            <div><div style="font-size:clamp(12px,2vw,14px);font-weight:700;color:#fff;">Semi-Autonomous = Own DNA + Ribosomes (partially self-replicating)</div></div>
+          </div>
+        </div>
+        <div class="trap-box" style="margin-top:0;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:var(--accent);color:#fff;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">4</span>
+            <div><div class="trap-text">Divides by BINARY FISSION — NOT mitosis, NOT meiosis. NEVER!</div></div>
+          </div>
+        </div>
+        <div class="mem-box" style="margin-top:0;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="background:var(--gold);color:#1a1000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">5</span>
+            <div><div style="font-size:clamp(12px,2vw,14px);font-weight:700;color:var(--gold);">Powerhouse = ATP via Oxidative Phosphorylation (Krebs + ETC)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scene" id="s4p2" data-topic="4">
+      <div class="cta-scene">
+        <span class="cta-icon">🏆</span>
+        <div class="cta-hindi">तुम तैयार हो! All the best!</div>
+        <div class="cta-main"><span>YOU'VE GOT THIS</span> 💪</div>
+        <div class="cta-sub">Mitochondria Series Complete · NCERT Ch.8 · Class 11</div>
+        <button class="cta-btn" onclick="loadTopic(0)">Start Again →</button>
+        <div class="cta-share">Share with every NEET aspirant you know!</div>
+      </div>
+    </div>
+
+  </div><!-- /scene-wrap -->
+
+  <!-- BOTTOM NAV -->
+  <div id="bottomnav">
+    <div class="nav-pills" id="nav-pills"></div>
+    <div class="nav-btns">
+      <button class="nav-btn" id="btn-prev" onclick="navStep(-1)">← Prev</button>
+      <button class="nav-btn primary" id="btn-next" onclick="navStep(1)">Next →</button>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+const topics = [
+  ['s0p1','s0p2','s0p3','s0p4','s0p5'],
+  ['s1p1','s1p2','s1p3','s1p4','s1p5'],
+  ['s2p1','s2p2','s2p3'],
+  ['s3p1','s3p2'],
+  ['s4p1','s4p2']
+];
+const topicTitles = [
+  'Binary Fission Trap — Ch.8',
+  '70S Ribosome Trap — Ch.8',
+  'Cristae & ATP — Ch.8',
+  'Semi-Autonomy — Ch.8',
+  'Rapid Revision — All Traps'
+];
+
+let curTopic = 0, curStep = 0;
+let mitoAF = null, riboAF = null, mitoT = 0, riboT = 0;
+
+function getActive() { return topics[curTopic][curStep]; }
+
+function showScene(id) {
+  document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el) el.classList.add('active');
+}
+
+function updateUI() {
+  const total = topics[curTopic].length;
+  document.getElementById('progress-fill').style.width = ((curStep+1)/total*100)+'%';
+  document.getElementById('btn-prev').disabled = (curTopic===0 && curStep===0);
+  document.getElementById('btn-next').disabled = (curTopic===topics.length-1 && curStep===topics[curTopic].length-1);
+  document.getElementById('topbar-title').textContent = topicTitles[curTopic];
+  buildPills();
+  handleCanvases();
+}
+
+function buildPills() {
+  const total = topics[curTopic].length;
+  const container = document.getElementById('nav-pills');
+  container.innerHTML = '';
+  for(let i=0;i<total;i++){
+    const d = document.createElement('div');
+    d.className = 'nav-pill' + (i===curStep?' active':'');
+    d.onclick = (function(ii){ return function(){ curStep=ii; showScene(getActive()); updateUI(); }; })(i);
+    container.appendChild(d);
+  }
+}
+
+function navStep(dir) {
+  const total = topics[curTopic].length;
+  const newStep = curStep + dir;
+  if(newStep >= 0 && newStep < total) {
+    curStep = newStep;
+  } else if(dir > 0 && curTopic < topics.length-1) {
+    curTopic++; curStep = 0;
+    syncTopicBtns();
+  } else if(dir < 0 && curTopic > 0) {
+    curTopic--; curStep = topics[curTopic].length-1;
+    syncTopicBtns();
+  }
+  showScene(getActive());
+  updateUI();
+}
+
+function loadTopic(idx) {
+  curTopic = idx; curStep = 0;
+  syncTopicBtns();
+  showScene(getActive());
+  updateUI();
+}
+
+function syncTopicBtns() {
+  document.querySelectorAll('.topic-btn').forEach((b,i)=>{
+    b.classList.toggle('active', i===curTopic);
+  });
+}
+
+function handleCanvases() {
+  const aid = getActive();
+  if(aid==='s0p3') startMito(); else stopMito();
+  if(aid==='s1p3') startRibo(); else stopRibo();
+}
+
+function stopMito(){ if(mitoAF){cancelAnimationFrame(mitoAF);mitoAF=null;} }
+function stopRibo(){ if(riboAF){cancelAnimationFrame(riboAF);riboAF=null;} }
+
+function startMito(){ stopMito(); mitoT=0; (function fr(){ mitoT+=0.013; drawMito(mitoT); mitoAF=requestAnimationFrame(fr); })(); }
+function startRibo(){ stopRibo(); riboT=0; (function fr(){ riboT+=0.016; drawRibo(riboT); riboAF=requestAnimationFrame(fr); })(); }
+
+function drawMito(t) {
+  const cv = document.getElementById('mitoCanvas'); if(!cv)return;
+  const ctx = cv.getContext('2d'), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0e0e1c'; ctx.fillRect(0,0,W,H);
+  const phase = (t*0.38)%(Math.PI*2.2);
+  const p = phase/(Math.PI*2.2);
+  const cx=W/2, cy=H/2-10;
+  if(p<0.25){ drawMitoSingle(ctx,cx,cy,1,0); drawMLabel(ctx,cx,H-12,'Step 1: Normal mitochondria','#aaa'); }
+  else if(p<0.5){ const pp=(p-0.25)/0.25; drawMitoSingle(ctx,cx,cy,1+pp*0.65,pp); drawMLabel(ctx,cx,H-12,'Step 2: Elongating...','#ffcc00'); }
+  else if(p<0.75){ const pp=(p-0.5)/0.25; drawPinch(ctx,cx,cy,pp); drawMLabel(ctx,cx,H-12,'Step 3: Pinching in middle','#ff6b35'); }
+  else { const pp=(p-0.75)/0.25; drawTwo(ctx,cx,cy,pp); drawMLabel(ctx,cx,H-12,'Step 4: Two mitochondria formed!','#00e5a0'); }
+}
+
+function drawMitoSingle(ctx,cx,cy,sc,ep){
+  const rx=62*sc,ry=36;
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.beginPath(); ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);
+  ctx.fillStyle='#1a4a3a'; ctx.fill();
+  ctx.strokeStyle='#00e5a0'; ctx.lineWidth=2.5; ctx.stroke();
+  for(let i=-1;i<=1;i++){ const x=i*(rx*0.32); const ty=-Math.sqrt(Math.max(0,ry*ry*(1-(x*x)/(rx*rx))))+4; const by=Math.sqrt(Math.max(0,ry*ry*(1-(x*x)/(rx*rx))))-4; ctx.beginPath(); ctx.moveTo(x,ty); ctx.lineTo(x,by*0.6); ctx.strokeStyle='rgba(0,229,160,0.35)'; ctx.lineWidth=1.5; ctx.stroke(); }
+  ctx.beginPath(); ctx.arc(14,0,9,0,Math.PI*2); ctx.fillStyle='rgba(255,204,0,0.3)'; ctx.fill(); ctx.strokeStyle='#ffcc00'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#ffcc00'; ctx.font='bold 9px Arial'; ctx.textAlign='center'; ctx.fillText('DNA',14,3);
+  ctx.restore();
+}
+
+function drawPinch(ctx,cx,cy,p){
+  const rx=85,ry=36,pinch=p*30;
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.beginPath(); ctx.moveTo(-rx,0); ctx.bezierCurveTo(-rx,-ry,-pinch,-ry+pinch*.75,0,-pinch*.5); ctx.bezierCurveTo(pinch,-ry+pinch*.75,rx,-ry,rx,0); ctx.bezierCurveTo(rx,ry,pinch,ry-pinch*.75,0,pinch*.5); ctx.bezierCurveTo(-pinch,ry-pinch*.75,-rx,ry,-rx,0);
+  ctx.fillStyle='#1a4a3a'; ctx.fill(); ctx.strokeStyle='#ff6b35'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.fillStyle='#ffcc00'; ctx.font='bold 9px Arial'; ctx.textAlign='center'; ctx.fillText('DNA',-30,3); ctx.fillText('DNA',30,3);
+  ctx.restore();
+}
+
+function drawTwo(ctx,cx,cy,p){
+  const sep=32+p*55;
+  [-1,1].forEach(side=>{
+    ctx.save(); ctx.translate(cx+side*sep,cy); ctx.globalAlpha=0.5+p*0.5;
+    ctx.beginPath(); ctx.ellipse(0,0,52,34,0,0,Math.PI*2); ctx.fillStyle='#1a4a3a'; ctx.fill(); ctx.strokeStyle='#00e5a0'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(10,0,8,0,Math.PI*2); ctx.fillStyle='rgba(255,204,0,0.3)'; ctx.fill(); ctx.strokeStyle='#ffcc00'; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle='#ffcc00'; ctx.font='bold 8px Arial'; ctx.textAlign='center'; ctx.fillText('DNA',10,3);
+    ctx.restore();
+  });
+  if(p>0.6){ ctx.save(); ctx.globalAlpha=(p-0.6)*2.5; ctx.font='bold 14px Arial'; ctx.fillStyle='#00e5a0'; ctx.textAlign='center'; ctx.fillText('2 daughter organelles!',cx,cy+56); ctx.restore(); }
+}
+
+function drawMLabel(ctx,cx,y,txt,col){ ctx.font='12px Arial'; ctx.fillStyle=col; ctx.textAlign='center'; ctx.fillText(txt,cx,y); }
+
+function drawRibo(t){
+  const cv=document.getElementById('riboCanvas'); if(!cv)return;
+  const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#0e0e1c'; ctx.fillRect(0,0,W,H);
+  const bob=Math.sin(t*0.4)*4;
+  ctx.beginPath(); ctx.ellipse(W/2,H/2,W/2-4,H/2-5,0,0,Math.PI*2); ctx.strokeStyle='rgba(100,100,200,0.25)'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(W/2,10); ctx.lineTo(W/2,H-10); ctx.strokeStyle='rgba(255,255,255,0.08)'; ctx.lineWidth=1; ctx.stroke(); ctx.setLineDash([]);
+  [{x:80,y:60},{x:115,y:105},{x:65,y:145},{x:135,y:155},{x:90,y:45}].forEach((p,i)=>{ draw80S(ctx,p.x,p.y+Math.sin(t*0.4+i*1.1)*3); });
+  const mx=W*0.73,my=H*0.5;
+  ctx.save(); ctx.translate(mx,my+bob*0.4);
+  ctx.beginPath(); ctx.ellipse(0,0,76,46,0,0,Math.PI*2); ctx.fillStyle='rgba(0,100,60,0.32)'; ctx.fill(); ctx.strokeStyle='#00e5a0'; ctx.lineWidth=2; ctx.stroke();
+  for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(i*24,-34); ctx.lineTo(i*24,20); ctx.strokeStyle='rgba(0,229,160,0.28)'; ctx.lineWidth=1.5; ctx.stroke(); }
+  [{x:-24,y:8},{x:-6,y:-13},{x:16,y:10},{x:30,y:-7},{x:-34,y:-5}].forEach((p,i)=>{ draw70S(ctx,p.x,p.y+Math.sin(t*0.4+i*.9)*2.5); });
+  ctx.restore();
+  ctx.fillStyle='rgba(255,59,92,0.75)'; ctx.font='bold 12px Arial'; ctx.textAlign='center'; ctx.fillText('Cytoplasm',W*0.25,H-8);
+  ctx.fillStyle='rgba(0,229,160,0.75)'; ctx.textAlign='center'; ctx.fillText('Mitochondria',W*0.75,H-8);
+}
+
+function draw80S(ctx,x,y){ ctx.beginPath(); ctx.ellipse(x,y,17,12,0,0,Math.PI*2); ctx.fillStyle='rgba(255,59,92,0.22)'; ctx.fill(); ctx.strokeStyle='#ff3b5c'; ctx.lineWidth=1.5; ctx.stroke(); ctx.beginPath(); ctx.ellipse(x+2,y-7,13,8.5,0,0,Math.PI*2); ctx.fillStyle='rgba(255,59,92,0.12)'; ctx.fill(); ctx.strokeStyle='rgba(255,59,92,0.65)'; ctx.lineWidth=1; ctx.stroke(); ctx.fillStyle='#ff6b6b'; ctx.font='bold 8px Arial'; ctx.textAlign='center'; ctx.fillText('80S',x,y+3); }
+function draw70S(ctx,x,y){ ctx.beginPath(); ctx.ellipse(x,y,12,8.5,0,0,Math.PI*2); ctx.fillStyle='rgba(0,229,160,0.22)'; ctx.fill(); ctx.strokeStyle='#00e5a0'; ctx.lineWidth=1.5; ctx.stroke(); ctx.beginPath(); ctx.ellipse(x+1,y-5,9,6,0,0,Math.PI*2); ctx.fillStyle='rgba(0,229,160,0.12)'; ctx.fill(); ctx.strokeStyle='rgba(0,229,160,0.65)'; ctx.lineWidth=1; ctx.stroke(); ctx.fillStyle='#00e5a0'; ctx.font='bold 7px Arial'; ctx.textAlign='center'; ctx.fillText('70S',x,y+2.5); }
+
+/* BG PARTICLES */
+(function(){
+  const cv=document.getElementById('bg-canvas');
+  let W,H,pts=[];
+  function init(){ W=cv.width=window.innerWidth; H=cv.height=window.innerHeight; pts=[]; for(let i=0;i<55;i++) pts.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+0.4,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,a:Math.random()*.12+.03}); }
+  function draw(){ const ctx=cv.getContext('2d'); ctx.clearRect(0,0,W,H); ctx.fillStyle='#0a0a14'; ctx.fillRect(0,0,W,H); pts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; if(p.x<0)p.x=W; if(p.x>W)p.x=0; if(p.y<0)p.y=H; if(p.y>H)p.y=0; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fillStyle=`rgba(0,229,160,${p.a})`; ctx.fill(); }); requestAnimationFrame(draw); }
+  init(); draw(); window.addEventListener('resize',init);
+})();
+
+/* INIT */
+buildPills(); updateUI();
+</script>
+</body>
+</html>
